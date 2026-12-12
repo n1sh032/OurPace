@@ -17,13 +17,22 @@
     <div class="col-xl-6">
         <EditForm Model="Input" FormName="profile" OnValidSubmit="OnValidSubmitAsync" method="post">
             <DataAnnotationsValidator />
-            <ValidationSummary class="text-danger" role="alert" />
             <div class="form-floating mb-3">
                 <input type="text" value="@username" id="username" class="form-control" placeholder="Choose your username." disabled />
                 <label for="username" class="form-label">Username</label>
             </div>
             <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.PhoneNumber" id="Input.PhoneNumber" class="form-control" placeholder="Enter your phone number" />
+                <InputText @bind-Value="Input.FirstName" id="Input.FirstName" class="form-control" autocomplete="given-name" placeholder="First name" />
+                <label for="Input.FirstName">First name</label>
+                <ValidationMessage For="() => Input.FirstName" class="text-danger" />
+            </div>
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.LastName" id="Input.LastName" class="form-control" autocomplete="family-name" placeholder="Last name" />
+                <label for="Input.LastName">Last name</label>
+                <ValidationMessage For="() => Input.LastName" class="text-danger" />
+            </div>
+            <div class="form-floating mb-3">
+                <InputText @bind-Value="Input.PhoneNumber" id="Input.PhoneNumber" class="form-control" autocomplete="tel" placeholder="Enter your phone number" />
                 <label for="Input.PhoneNumber" class="form-label">Phone number</label>
                 <ValidationMessage For="() => Input.PhoneNumber" class="text-danger" />
             </div>
@@ -57,7 +66,12 @@
         username = await UserManager.GetUserNameAsync(user);
         phoneNumber = await UserManager.GetPhoneNumberAsync(user);
 
-        Input.PhoneNumber ??= phoneNumber;
+        if (HttpMethods.IsGet(HttpContext.Request.Method))
+        {
+            Input.FirstName = user.FirstName;
+            Input.LastName = user.LastName;
+            Input.PhoneNumber = phoneNumber;
+        }
     }
 
     private async Task OnValidSubmitAsync()
@@ -68,14 +82,15 @@
             return;
         }
 
-        if (Input.PhoneNumber != phoneNumber)
+        user.FirstName = Input.FirstName?.Trim();
+        user.LastName = Input.LastName?.Trim();
+        var result = Input.PhoneNumber != phoneNumber
+            ? await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber)
+            : await UserManager.UpdateAsync(user);
+        if (!result.Succeeded)
         {
-            var setPhoneResult = await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
-            if (!setPhoneResult.Succeeded)
-            {
-                RedirectManager.RedirectToCurrentPageWithStatus("Error: Failed to set phone number.", HttpContext);
-                return;
-            }
+            RedirectManager.RedirectToCurrentPageWithStatus("Error: Failed to update profile.", HttpContext);
+            return;
         }
 
         await SignInManager.RefreshSignInAsync(user);
@@ -84,8 +99,22 @@
 
     private sealed class InputModel
     {
+        [Required]
+        [Display(Name = "First name")]
+        public string? FirstName { get; set; }
+
+        [Required]
+        [Display(Name = "Last name")]
+        public string? LastName { get; set; }
+
+        private string? phoneNumber;
+
         [Phone]
         [Display(Name = "Phone number")]
-        public string? PhoneNumber { get; set; }
+        public string? PhoneNumber
+        {
+            get => phoneNumber;
+            set => phoneNumber = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        }
     }
 }

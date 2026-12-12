@@ -1,0 +1,41 @@
+@model OurPace.Data.ApplicationUser
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>My account | OurPace</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/app.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="site-header">
+        <nav class="container d-flex align-items-center gap-3">
+            <a class="brand me-auto" href="~/">OurPace</a>
+            <a class="nav-link" href="~/">Home</a>
+            <form action="~/Account/Logout" method="post">
+                <input type="hidden" name="ReturnUrl" value="" />
+                <button type="submit" class="btn btn-outline-dark rounded-pill">Log out</button>
+            </form>
+        </nav>
+    </header>
+    <main class="container py-5">
+        <section class="member-profile mx-auto">
+            <h1 class="text-break">Welcome, @Model.FirstName</h1>
+            <h2 class="h4 mt-5 mb-3">My account</h2>
+            <dl class="row border-top py-4 mx-0">
+                <dt class="col-sm-4 ps-0">Name</dt>
+                <dd class="col-sm-8 px-0 text-break">@Model.FirstName @Model.LastName</dd>
+                <dt class="col-sm-4 ps-0">Email</dt>
+                <dd class="col-sm-8 px-0 text-break">@Model.Email</dd>
+                <dt class="col-sm-4 ps-0">Account type</dt>
+                <dd class="col-sm-8 px-0">@(User.IsInRole("Administrator") ? "Administrator" : "Member")</dd>
+            </dl>
+            <a class="btn btn-primary" href="~/Account/Manage">Edit profile</a>
+            <a class="btn btn-link" href="~/Account/Manage/ChangePassword">Change password</a>
+        </section>
+    </main>
+</body>
+</html>
