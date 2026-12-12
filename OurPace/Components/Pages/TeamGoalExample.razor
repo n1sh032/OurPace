@@ -1,0 +1,22 @@
+@rendermode InteractiveServer
+
+<div class="goal-example">
+    <div class="d-flex align-items-baseline justify-content-between gap-3">
+        <h3 class="h6 mb-0">Weekly goal example</h3>
+        <strong aria-live="polite">@distance / 40 km</strong>
+    </div>
+    <progress class="w-100 my-3" value="@distance" max="40" aria-label="Example team distance"></progress>
+    <button type="button" class="btn btn-outline-dark rounded-pill" @onclick="ToggleRun">
+        @(shared ? "Reset example" : "Add a 3 km run")
+    </button>
+</div>
+
+@code {
+    private bool shared;
+    private int distance => shared ? 36 : 33;
+
+    private void ToggleRun()
+    {
+        shared = !shared;
+    }
+}
