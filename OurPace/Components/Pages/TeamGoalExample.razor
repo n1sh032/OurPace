@@ -1,22 +1,78 @@
 @rendermode InteractiveServer
+@using System.ComponentModel.DataAnnotations
 
 <div class="goal-example">
-    <div class="d-flex align-items-baseline justify-content-between gap-3">
+    <div class="d-flex flex-wrap align-items-baseline justify-content-between gap-2">
         <h3 class="h6 mb-0">Weekly goal example</h3>
-        <strong aria-live="polite">@TeamDistance / 40 km</strong>
+        <strong aria-live="polite">@teamDistance / @goalKm km</strong>
     </div>
-    <progress class="w-100 my-3" value="@TeamDistance" max="40" aria-label="Example team distance"></progress>
-    <button type="button" class="btn btn-outline-dark rounded-pill" @onclick="ToggleRun">
-        @(runAdded ? "Reset example" : "Add a 3 km run")
-    </button>
+    <progress class="w-100 my-3" value="@Math.Min(teamDistance, goalKm)" max="@goalKm" aria-label="Example team distance"></progress>
+    <EditForm Model="run" OnValidSubmit="PreviewRun" FormName="example-run">
+        <DataAnnotationsValidator />
+        <div class="row g-3 mb-3">
+            <div class="col-sm-5">
+                <label for="example-distance" class="form-label">Distance (km)</label>
+                <InputNumber id="example-distance" class="form-control" @bind-Value="run.DistanceKm" step="0.01" DisplayName="Distance" />
+                <ValidationMessage For="() => run.DistanceKm" />
+            </div>
+            <div class="col-sm-7">
+                <label for="example-status" class="form-label">Run status</label>
+                <InputSelect id="example-status" class="form-select" @bind-Value="run.Status">
+                    <option value="Approved">Shared and approved</option>
+                    <option value="Pending">Waiting for approval</option>
+                    <option value="Private">Private</option>
+                </InputSelect>
+            </div>
+        </div>
+        <button type="submit" class="btn btn-primary rounded-pill" disabled="@(!RendererInfo.IsInteractive)">Preview run</button>
+        <button type="button" class="btn btn-link" disabled="@(!RendererInfo.IsInteractive)" @onclick="ResetExample">Reset</button>
+    </EditForm>
+    <div role="status">
+        @if (result != null)
+        {
+            <p class="mt-3 mb-0"><b>Last preview</b> · @result</p>
+        }
+    </div>
 </div>
 
 @code {
-    private bool runAdded;
-    private int TeamDistance => runAdded ? 36 : 33;
+    private const int startKm = 33;
+    private const int goalKm = 40;
+    private decimal teamDistance = startKm;
+    private ExampleRun run = new();
+    private string? result;
 
-    private void ToggleRun()
+    private void PreviewRun()
     {
-        runAdded = !runAdded;
+        teamDistance = startKm;
+        if (run.Status == "Approved")
+        {
+            teamDistance += run.DistanceKm;
+            result = teamDistance >= goalKm
+                ? $"Your {run.DistanceKm} km run brings the team to its goal!"
+                : $"Your run adds {run.DistanceKm} km. The team has {goalKm - teamDistance} km to go.";
+        }
+        else if (run.Status == "Pending")
+        {
+            result = "The total stays the same until your run is approved.";
+        }
+        else
+        {
+            result = "Only you can see this run. It adds nothing to the team total.";
+        }
+    }
+
+    private void ResetExample()
+    {
+        run = new();
+        teamDistance = startKm;
+        result = null;
+    }
+
+    private class ExampleRun
+    {
+        [Range(0.01, 100, ErrorMessage = "Try a distance between 0.01 and 100 km for this example.")]
+        public decimal DistanceKm { get; set; } = 3;
+        public string Status { get; set; } = "Approved";
     }
 }
