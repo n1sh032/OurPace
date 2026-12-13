@@ -1,39 +1,35 @@
 @page "/traininggroups/create"
 @using Microsoft.AspNetCore.Authorization
 @attribute [Authorize]
+@using System.Security.Claims
+@using System.Security.Cryptography
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 @using OurPace.Domain
 @inject IDbContextFactory<OurPace.Data.ApplicationDbContext> DbFactory
 @inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
-<PageTitle>Create</PageTitle>
+<PageTitle>Create group</PageTitle>
 
-<h1>Create</h1>
-
-<h2>TrainingGroup</h2>
+<h1>Create group</h1>
+<p>You will be the coach of this group. An invite code is made for you automatically.</p>
 <hr />
 <div class="row">
     <div class="col-md-4">
-        <EditForm method="post" Model="TrainingGroup" OnValidSubmit="AddTrainingGroup" FormName="create" Enhance>
+        <EditForm method="post" Model="TrainingGroup" OnSubmit="AddTrainingGroup" FormName="create" Enhance>
             <DataAnnotationsValidator />
-            <ValidationSummary class="text-danger" role="alert"/>
+            <ValidationSummary class="text-danger" role="alert" />
             <div class="mb-3">
-                <span class="text-danger">*</span>
-                <label for="groupname" class="form-label">GroupName:</label> 
-                <InputText id="groupname" @bind-Value="TrainingGroup.GroupName" class="form-control" aria-required="true"/> 
-                <ValidationMessage For="() => TrainingGroup.GroupName" class="text-danger" /> 
-            </div>        
+                <label for="groupname" class="form-label">Group name</label>
+                <InputText id="groupname" @bind-Value="TrainingGroup.GroupName" class="form-control" aria-required="true" />
+                <ValidationMessage For="() => TrainingGroup.GroupName" class="text-danger" />
+            </div>
             <div class="mb-3">
-                <span class="text-danger">*</span>
-                <label for="invitecode" class="form-label">InviteCode:</label> 
-                <InputText id="invitecode" @bind-Value="TrainingGroup.InviteCode" class="form-control" aria-required="true"/> 
-                <ValidationMessage For="() => TrainingGroup.InviteCode" class="text-danger" /> 
-            </div>        
-            <div class="mb-3">
-                <label for="weeklygoalkm" class="form-label">WeeklyGoalKm:</label> 
-                <InputNumber id="weeklygoalkm" @bind-Value="TrainingGroup.WeeklyGoalKm" class="form-control" /> 
-                <ValidationMessage For="() => TrainingGroup.WeeklyGoalKm" class="text-danger" /> 
-            </div>        
+                <label for="weeklygoalkm" class="form-label">Weekly goal (km)</label>
+                <InputNumber id="weeklygoalkm" @bind-Value="TrainingGroup.WeeklyGoalKm" class="form-control" aria-required="true" />
+                <ValidationMessage For="() => TrainingGroup.WeeklyGoalKm" class="text-danger" />
+            </div>
             <button type="submit" class="btn btn-primary">Create</button>
         </EditForm>
     </div>
@@ -44,17 +40,60 @@
 </div>
 
 @code {
+    private const string CodeCharacters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
     [SupplyParameterFromForm]
-    private TrainingGroup TrainingGroup { get; set; } = default!;
+    private TrainingGroup TrainingGroup { get; set; } = new();
 
-    protected override void OnInitialized() => TrainingGroup ??= new();
-
-    // To protect from overposting attacks, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
-    private async Task AddTrainingGroup()
+    private async Task AddTrainingGroup(EditContext editContext)
     {
         using var context = DbFactory.CreateDbContext();
-        context.TrainingGroup.Add(TrainingGroup);
+
+        TrainingGroup.InviteCode = await CreateUniqueInviteCodeAsync(context);
+
+        if (!editContext.Validate())
+        {
+            return;
+        }
+
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var userId = authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+        if (string.IsNullOrEmpty(userId))
+        {
+            NavigationManager.NavigateTo("/Account/Login");
+            return;
+        }
+
+        var group = new TrainingGroup
+        {
+            GroupName = TrainingGroup.GroupName.Trim(),
+            WeeklyGoalKm = TrainingGroup.WeeklyGoalKm,
+            InviteCode = TrainingGroup.InviteCode
+        };
+
+        var membership = new GroupMembership
+        {
+            Group = group,
+            UserId = userId,
+            Role = "Coach"
+        };
+
+        context.TrainingGroup.Add(group);
+        context.GroupMembership.Add(membership);
         await context.SaveChangesAsync();
+
         NavigationManager.NavigateTo("/traininggroups");
+    }
+
+    private static async Task<string> CreateUniqueInviteCodeAsync(OurPace.Data.ApplicationDbContext context)
+    {
+        string code;
+        do
+        {
+            code = RandomNumberGenerator.GetString(CodeCharacters, 8);
+        }
+        while (await context.TrainingGroup.AnyAsync(g => g.InviteCode == code));
+
+        return code;
     }
 }
