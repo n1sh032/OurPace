@@ -1,0 +1,58 @@
+@page "/traininggroups/create"
+@using Microsoft.EntityFrameworkCore
+@using OurPace.Domain
+@inject IDbContextFactory<OurPace.Data.ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Create</PageTitle>
+
+<h1>Create</h1>
+
+<h2>TrainingGroup</h2>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <EditForm method="post" Model="TrainingGroup" OnValidSubmit="AddTrainingGroup" FormName="create" Enhance>
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert"/>
+            <div class="mb-3">
+                <span class="text-danger">*</span>
+                <label for="groupname" class="form-label">GroupName:</label> 
+                <InputText id="groupname" @bind-Value="TrainingGroup.GroupName" class="form-control" aria-required="true"/> 
+                <ValidationMessage For="() => TrainingGroup.GroupName" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <span class="text-danger">*</span>
+                <label for="invitecode" class="form-label">InviteCode:</label> 
+                <InputText id="invitecode" @bind-Value="TrainingGroup.InviteCode" class="form-control" aria-required="true"/> 
+                <ValidationMessage For="() => TrainingGroup.InviteCode" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <label for="weeklygoalkm" class="form-label">WeeklyGoalKm:</label> 
+                <InputNumber id="weeklygoalkm" @bind-Value="TrainingGroup.WeeklyGoalKm" class="form-control" /> 
+                <ValidationMessage For="() => TrainingGroup.WeeklyGoalKm" class="text-danger" /> 
+            </div>        
+            <button type="submit" class="btn btn-primary">Create</button>
+        </EditForm>
+    </div>
+</div>
+
+<div>
+    <a href="/traininggroups">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private TrainingGroup TrainingGroup { get; set; } = default!;
+
+    protected override void OnInitialized() => TrainingGroup ??= new();
+
+    // To protect from overposting attacks, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    private async Task AddTrainingGroup()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.TrainingGroup.Add(TrainingGroup);
+        await context.SaveChangesAsync();
+        NavigationManager.NavigateTo("/traininggroups");
+    }
+}

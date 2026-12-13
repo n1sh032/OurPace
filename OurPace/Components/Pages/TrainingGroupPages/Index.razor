@@ -1,0 +1,39 @@
+@page "/traininggroups"
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Microsoft.EntityFrameworkCore
+@using OurPace.Domain
+@using OurPace.Data
+@implements IAsyncDisposable
+@inject IDbContextFactory<OurPace.Data.ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Index</PageTitle>
+
+<h1>Index</h1>
+
+<p>
+    <a href="traininggroups/create">Create New</a>
+</p>
+
+<QuickGrid Class="table" Items="context.TrainingGroup">
+    <PropertyColumn Property="traininggroup => traininggroup.GroupName" />
+    <PropertyColumn Property="traininggroup => traininggroup.InviteCode" />
+    <PropertyColumn Property="traininggroup => traininggroup.WeeklyGoalKm" />
+
+    <TemplateColumn Context="traininggroup">
+        <a href="@($"traininggroups/edit?groupid={traininggroup.GroupId}")">Edit</a> |
+        <a href="@($"traininggroups/details?groupid={traininggroup.GroupId}")">Details</a> |
+        <a href="@($"traininggroups/delete?groupid={traininggroup.GroupId}")">Delete</a>
+    </TemplateColumn>
+</QuickGrid>
+
+@code {
+    private ApplicationDbContext context = default!;
+
+    protected override void OnInitialized()
+    {
+        context = DbFactory.CreateDbContext();
+    }
+
+    public async ValueTask DisposeAsync() => await context.DisposeAsync();
+}

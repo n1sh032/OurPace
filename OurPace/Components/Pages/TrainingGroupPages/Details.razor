@@ -1,0 +1,50 @@
+@page "/traininggroups/details"
+@using Microsoft.EntityFrameworkCore
+@using OurPace.Domain
+@inject IDbContextFactory<OurPace.Data.ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Details</PageTitle>
+
+<h1>Details</h1>
+
+<div>
+    <h2>TrainingGroup</h2>
+    <hr />
+    @if (traininggroup is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else {
+        <dl class="row">
+            <dt class="col-sm-2">GroupName</dt>
+            <dd class="col-sm-10">@traininggroup.GroupName</dd>
+            <dt class="col-sm-2">InviteCode</dt>
+            <dd class="col-sm-10">@traininggroup.InviteCode</dd>
+            <dt class="col-sm-2">WeeklyGoalKm</dt>
+            <dd class="col-sm-10">@traininggroup.WeeklyGoalKm</dd>
+        </dl>
+        <div>
+            <a href="@($"/traininggroups/edit?groupid={traininggroup.GroupId}")">Edit</a> |
+            <a href="@($"/traininggroups")">Back to List</a>
+        </div>
+    }
+</div>
+
+@code {
+    private TrainingGroup? traininggroup;
+
+    [SupplyParameterFromQuery]
+    private int GroupId { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        traininggroup = await context.TrainingGroup.FirstOrDefaultAsync(m => m.GroupId == GroupId);
+
+        if (traininggroup is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+}

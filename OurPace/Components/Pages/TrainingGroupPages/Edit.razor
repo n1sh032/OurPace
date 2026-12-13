@@ -1,0 +1,105 @@
+@page "/traininggroups/edit"
+@using Microsoft.EntityFrameworkCore
+@using OurPace.Domain
+@inject IDbContextFactory<OurPace.Data.ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Edit</PageTitle>
+
+<h1>Edit</h1>
+
+<h2>TrainingGroup</h2>
+<hr />
+@if (TrainingGroup is null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-4">
+            <EditForm method="post" Model="TrainingGroup" OnValidSubmit="UpdateTrainingGroup" FormName="edit" Enhance>
+                <DataAnnotationsValidator />
+                <ValidationSummary role="alert"/>
+                <input type="hidden" name="TrainingGroup.GroupId" value="@TrainingGroup.GroupId" />
+                <div class="mb-3">
+                <span class="text-danger">*</span>
+                    <label for="groupname" class="form-label">GroupName:</label>
+                    <InputText id="groupname" @bind-Value="TrainingGroup.GroupName" class="form-control" aria-required="true"/>
+                    <ValidationMessage For="() => TrainingGroup.GroupName" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                <span class="text-danger">*</span>
+                    <label for="invitecode" class="form-label">InviteCode:</label>
+                    <InputText id="invitecode" @bind-Value="TrainingGroup.InviteCode" class="form-control" aria-required="true"/>
+                    <ValidationMessage For="() => TrainingGroup.InviteCode" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="weeklygoalkm" class="form-label">WeeklyGoalKm:</label>
+                    <InputNumber id="weeklygoalkm" @bind-Value="TrainingGroup.WeeklyGoalKm" class="form-control" />
+                    <ValidationMessage For="() => TrainingGroup.WeeklyGoalKm" class="text-danger" />
+                </div>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+<div>
+    <a href="/traininggroups">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    private int GroupId { get; set; }
+
+    [SupplyParameterFromForm]
+    private TrainingGroup? TrainingGroup { get; set; }
+
+    [PersistentState]
+    public TrainingGroup? TrainingGroupState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        TrainingGroup ??= TrainingGroupState ??= await context.TrainingGroup.FirstOrDefaultAsync(m => m.GroupId == GroupId);
+
+        if (TrainingGroup is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+
+    // To protect from overposting attacks, enable the specific properties you want to bind to.
+    // For more information, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    private async Task UpdateTrainingGroup()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.Attach(TrainingGroup!).State = EntityState.Modified;
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!TrainingGroupExists(TrainingGroup!.GroupId))
+            {
+                NavigationManager.NotFound();
+                return;
+            }
+            else
+            {
+                throw;
+            }
+        }
+
+        NavigationManager.NavigateTo("/traininggroups");
+    }
+
+    private bool TrainingGroupExists(int groupid)
+    {
+        using var context = DbFactory.CreateDbContext();
+        return context.TrainingGroup.Any(e => e.GroupId == groupid);
+    }
+}
