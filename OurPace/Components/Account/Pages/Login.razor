@@ -39,7 +39,10 @@
         </div>
         <PasskeySubmit Operation="PasskeyOperation.Request" Name="Input.Passkey" EmailName="Input.Email" class="btn btn-link w-100 mt-2">Log in with a passkey</PasskeySubmit>
     </EditForm>
-    <p class="mt-4 text-center">
+    <p class="mt-3 text-center">
+        <a href="Account/ResendEmailConfirmation">Need a new confirmation link?</a>
+    </p>
+    <p class="text-center">
         New to OurPace?
         <a href="@(NavigationManager.GetUriWithQueryParameters("Account/Register", new Dictionary<string, object?> { ["ReturnUrl"] = ReturnUrl }))">Create an account</a>
     </p>
