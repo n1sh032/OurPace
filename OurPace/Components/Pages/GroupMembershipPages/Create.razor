@@ -1,59 +1,100 @@
 @page "/groupmemberships/create"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 @using OurPace.Domain
 @inject IDbContextFactory<OurPace.Data.ApplicationDbContext> DbFactory
 @inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
-<PageTitle>Create</PageTitle>
+<PageTitle>Join group</PageTitle>
 
-<h1>Create</h1>
-
-<h2>GroupMembership</h2>
+<h1>Join group</h1>
+<p>Ask your coach for the group's invite code.</p>
 <hr />
 <div class="row">
     <div class="col-md-4">
-        <EditForm method="post" Model="GroupMembership" OnValidSubmit="AddGroupMembership" FormName="create" Enhance>
-            <DataAnnotationsValidator />
-            <ValidationSummary class="text-danger" role="alert"/>
+        <form method="post" @onsubmit="JoinGroup" @formname="join" data-enhance>
+            <AntiforgeryToken />
             <div class="mb-3">
-                <span class="text-danger">*</span>
-                <label for="groupid" class="form-label">GroupId:</label> 
-                <InputNumber id="groupid" @bind-Value="GroupMembership.GroupId" class="form-control" aria-required="true"/> 
-                <ValidationMessage For="() => GroupMembership.GroupId" class="text-danger" /> 
-            </div>               
-            <div class="mb-3">
-                <span class="text-danger">*</span>
-                <label for="userid" class="form-label">UserId:</label> 
-                <InputText id="userid" @bind-Value="GroupMembership.UserId" class="form-control" aria-required="true"/> 
-                <ValidationMessage For="() => GroupMembership.UserId" class="text-danger" /> 
-            </div>        
-            <div class="mb-3">
-                <span class="text-danger">*</span>
-                <label for="role" class="form-label">Role:</label> 
-                <InputText id="role" @bind-Value="GroupMembership.Role" class="form-control" aria-required="true"/> 
-                <ValidationMessage For="() => GroupMembership.Role" class="text-danger" /> 
-            </div>        
-            <button type="submit" class="btn btn-primary">Create</button>
-        </EditForm>
+                <label for="invitecode" class="form-label">Invite code</label>
+                <input id="invitecode" name="InviteCode" value="@InviteCode" class="form-control" maxlength="12" />
+            </div>
+            @if (!string.IsNullOrEmpty(errorMessage))
+            {
+                <p class="text-danger">@errorMessage</p>
+            }
+            <button type="submit" class="btn btn-primary">Join</button>
+        </form>
     </div>
 </div>
 
 <div>
-    <a href="/groupmemberships">Back to List</a>
+    <a href="/traininggroups">Back to List</a>
 </div>
 
 @code {
     [SupplyParameterFromForm]
-    private GroupMembership GroupMembership { get; set; } = default!;
+    private string? InviteCode { get; set; }
 
-    protected override void OnInitialized() => GroupMembership ??= new();
+    private string? errorMessage;
 
-    // To protect from overposting attacks, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
-    private async Task AddGroupMembership()
+    private async Task JoinGroup()
     {
+        var code = (InviteCode ?? string.Empty).Trim().ToUpperInvariant();
+        if (code.Length == 0)
+        {
+            errorMessage = "Enter an invite code.";
+            return;
+        }
+
         using var context = DbFactory.CreateDbContext();
-        context.GroupMembership.Add(GroupMembership);
-        await context.SaveChangesAsync();
-        NavigationManager.NavigateTo("/groupmemberships");
+        var group = await context.TrainingGroup.FirstOrDefaultAsync(g => g.InviteCode == code);
+        if (group is null)
+        {
+            errorMessage = "No group has that invite code.";
+            return;
+        }
+
+        var userId = await GetUserIdAsync();
+        if (string.IsNullOrEmpty(userId))
+        {
+            NavigationManager.NavigateTo("/Account/Login");
+            return;
+        }
+
+        var alreadyMember = await context.GroupMembership.AnyAsync(m => m.GroupId == group.GroupId && m.UserId == userId);
+        if (alreadyMember)
+        {
+            errorMessage = "You are already in this group.";
+            return;
+        }
+
+        context.GroupMembership.Add(new GroupMembership
+        {
+            GroupId = group.GroupId,
+            UserId = userId,
+            Role = "Member"
+        });
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateException)
+        {
+            errorMessage = "You are already in this group.";
+            return;
+        }
+
+        NavigationManager.NavigateTo("/traininggroups");
+    }
+
+    private async Task<string?> GetUserIdAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        return authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
     }
 }
