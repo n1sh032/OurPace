@@ -1,46 +1,40 @@
 @page "/traininggroups/edit"
 @using Microsoft.AspNetCore.Authorization
 @attribute [Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 @using OurPace.Domain
 @inject IDbContextFactory<OurPace.Data.ApplicationDbContext> DbFactory
 @inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
-<PageTitle>Edit</PageTitle>
+<PageTitle>Edit group</PageTitle>
 
-<h1>Edit</h1>
-
-<h2>TrainingGroup</h2>
+<h1>Edit group</h1>
 <hr />
-@if (TrainingGroup is null)
+@if (!isCoach)
 {
-    <p><em>Loading...</em></p>
+    <p class="text-danger">Only the coach of this group can edit it.</p>
 }
-else
+else if (TrainingGroup is not null)
 {
     <div class="row">
         <div class="col-md-4">
-            <EditForm method="post" Model="TrainingGroup" OnValidSubmit="UpdateTrainingGroup" FormName="edit" Enhance>
+            <EditForm method="post" Model="TrainingGroup" OnSubmit="UpdateTrainingGroup" FormName="edit" Enhance>
                 <DataAnnotationsValidator />
-                <ValidationSummary role="alert"/>
-                <input type="hidden" name="TrainingGroup.GroupId" value="@TrainingGroup.GroupId" />
+                <ValidationSummary class="text-danger" role="alert" />
                 <div class="mb-3">
-                <span class="text-danger">*</span>
-                    <label for="groupname" class="form-label">GroupName:</label>
-                    <InputText id="groupname" @bind-Value="TrainingGroup.GroupName" class="form-control" aria-required="true"/>
+                    <label for="groupname" class="form-label">Group name</label>
+                    <InputText id="groupname" @bind-Value="TrainingGroup.GroupName" class="form-control" aria-required="true" />
                     <ValidationMessage For="() => TrainingGroup.GroupName" class="text-danger" />
                 </div>
                 <div class="mb-3">
-                <span class="text-danger">*</span>
-                    <label for="invitecode" class="form-label">InviteCode:</label>
-                    <InputText id="invitecode" @bind-Value="TrainingGroup.InviteCode" class="form-control" aria-required="true"/>
-                    <ValidationMessage For="() => TrainingGroup.InviteCode" class="text-danger" />
-                </div>
-                <div class="mb-3">
-                    <label for="weeklygoalkm" class="form-label">WeeklyGoalKm:</label>
-                    <InputNumber id="weeklygoalkm" @bind-Value="TrainingGroup.WeeklyGoalKm" class="form-control" />
+                    <label for="weeklygoalkm" class="form-label">Weekly goal (km)</label>
+                    <InputNumber id="weeklygoalkm" @bind-Value="TrainingGroup.WeeklyGoalKm" class="form-control" aria-required="true" />
                     <ValidationMessage For="() => TrainingGroup.WeeklyGoalKm" class="text-danger" />
                 </div>
+                <p>Invite code <strong>@inviteCode</strong></p>
                 <button type="submit" class="btn btn-primary">Save</button>
             </EditForm>
         </div>
@@ -58,50 +52,58 @@ else
     [SupplyParameterFromForm]
     private TrainingGroup? TrainingGroup { get; set; }
 
-    [PersistentState]
-    public TrainingGroup? TrainingGroupState { get; set; }
+    private bool isCoach;
+    private string inviteCode = string.Empty;
 
     protected override async Task OnInitializedAsync()
     {
         using var context = DbFactory.CreateDbContext();
-        TrainingGroup ??= TrainingGroupState ??= await context.TrainingGroup.FirstOrDefaultAsync(m => m.GroupId == GroupId);
 
-        if (TrainingGroup is null)
+        var existing = await context.TrainingGroup.AsNoTracking().FirstOrDefaultAsync(g => g.GroupId == GroupId);
+        if (existing is null)
         {
-            NavigationManager.NotFound();
+            NavigationManager.NavigateTo("notfound");
+            return;
         }
+
+        var userId = await GetUserIdAsync();
+        isCoach = await context.GroupMembership.AnyAsync(m => m.GroupId == GroupId && m.UserId == userId && m.Role == "Coach");
+
+        inviteCode = existing.InviteCode;
+        TrainingGroup ??= existing;
+        TrainingGroup.InviteCode = existing.InviteCode;
     }
 
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more information, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
-    private async Task UpdateTrainingGroup()
+    private async Task UpdateTrainingGroup(EditContext editContext)
     {
-        using var context = DbFactory.CreateDbContext();
-        context.Attach(TrainingGroup!).State = EntityState.Modified;
+        if (!isCoach || TrainingGroup is null)
+        {
+            return;
+        }
 
-        try
+        if (!editContext.Validate())
         {
-            await context.SaveChangesAsync();
+            return;
         }
-        catch (DbUpdateConcurrencyException)
+
+        using var context = DbFactory.CreateDbContext();
+        var group = await context.TrainingGroup.FirstOrDefaultAsync(g => g.GroupId == GroupId);
+        if (group is null)
         {
-            if (!TrainingGroupExists(TrainingGroup!.GroupId))
-            {
-                NavigationManager.NotFound();
-                return;
-            }
-            else
-            {
-                throw;
-            }
+            NavigationManager.NavigateTo("notfound");
+            return;
         }
+
+        group.GroupName = TrainingGroup.GroupName.Trim();
+        group.WeeklyGoalKm = TrainingGroup.WeeklyGoalKm;
+        await context.SaveChangesAsync();
 
         NavigationManager.NavigateTo("/traininggroups");
     }
 
-    private bool TrainingGroupExists(int groupid)
+    private async Task<string?> GetUserIdAsync()
     {
-        using var context = DbFactory.CreateDbContext();
-        return context.TrainingGroup.Any(e => e.GroupId == groupid);
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        return authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
     }
 }
