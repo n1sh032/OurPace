@@ -1,4 +1,6 @@
 @page "/traininggroups/create"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
 @using Microsoft.EntityFrameworkCore
 @using OurPace.Domain
 @inject IDbContextFactory<OurPace.Data.ApplicationDbContext> DbFactory
