@@ -1,0 +1,59 @@
+@page "/groupmemberships/create"
+@using Microsoft.EntityFrameworkCore
+@using OurPace.Domain
+@inject IDbContextFactory<OurPace.Data.ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Create</PageTitle>
+
+<h1>Create</h1>
+
+<h2>GroupMembership</h2>
+<hr />
+<div class="row">
+    <div class="col-md-4">
+        <EditForm method="post" Model="GroupMembership" OnValidSubmit="AddGroupMembership" FormName="create" Enhance>
+            <DataAnnotationsValidator />
+            <ValidationSummary class="text-danger" role="alert"/>
+            <div class="mb-3">
+                <span class="text-danger">*</span>
+                <label for="groupid" class="form-label">GroupId:</label> 
+                <InputNumber id="groupid" @bind-Value="GroupMembership.GroupId" class="form-control" aria-required="true"/> 
+                <ValidationMessage For="() => GroupMembership.GroupId" class="text-danger" /> 
+            </div>               
+            <div class="mb-3">
+                <span class="text-danger">*</span>
+                <label for="userid" class="form-label">UserId:</label> 
+                <InputText id="userid" @bind-Value="GroupMembership.UserId" class="form-control" aria-required="true"/> 
+                <ValidationMessage For="() => GroupMembership.UserId" class="text-danger" /> 
+            </div>        
+            <div class="mb-3">
+                <span class="text-danger">*</span>
+                <label for="role" class="form-label">Role:</label> 
+                <InputText id="role" @bind-Value="GroupMembership.Role" class="form-control" aria-required="true"/> 
+                <ValidationMessage For="() => GroupMembership.Role" class="text-danger" /> 
+            </div>        
+            <button type="submit" class="btn btn-primary">Create</button>
+        </EditForm>
+    </div>
+</div>
+
+<div>
+    <a href="/groupmemberships">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private GroupMembership GroupMembership { get; set; } = default!;
+
+    protected override void OnInitialized() => GroupMembership ??= new();
+
+    // To protect from overposting attacks, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    private async Task AddGroupMembership()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.GroupMembership.Add(GroupMembership);
+        await context.SaveChangesAsync();
+        NavigationManager.NavigateTo("/groupmemberships");
+    }
+}

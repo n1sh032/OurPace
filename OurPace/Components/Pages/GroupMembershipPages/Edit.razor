@@ -1,0 +1,106 @@
+@page "/groupmemberships/edit"
+@using Microsoft.EntityFrameworkCore
+@using OurPace.Domain
+@inject IDbContextFactory<OurPace.Data.ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Edit</PageTitle>
+
+<h1>Edit</h1>
+
+<h2>GroupMembership</h2>
+<hr />
+@if (GroupMembership is null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-4">
+            <EditForm method="post" Model="GroupMembership" OnValidSubmit="UpdateGroupMembership" FormName="edit" Enhance>
+                <DataAnnotationsValidator />
+                <ValidationSummary role="alert"/>
+                <input type="hidden" name="GroupMembership.MembershipId" value="@GroupMembership.MembershipId" />
+                <div class="mb-3">
+                <span class="text-danger">*</span>
+                    <label for="groupid" class="form-label">GroupId:</label>
+                    <InputNumber id="groupid" @bind-Value="GroupMembership.GroupId" class="form-control" aria-required="true"/>
+                    <ValidationMessage For="() => GroupMembership.GroupId" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                <span class="text-danger">*</span>
+                    <label for="userid" class="form-label">UserId:</label>
+                    <InputText id="userid" @bind-Value="GroupMembership.UserId" class="form-control" aria-required="true"/>
+                    <ValidationMessage For="() => GroupMembership.UserId" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                <span class="text-danger">*</span>
+                    <label for="role" class="form-label">Role:</label>
+                    <InputText id="role" @bind-Value="GroupMembership.Role" class="form-control" aria-required="true"/>
+                    <ValidationMessage For="() => GroupMembership.Role" class="text-danger" />
+                </div>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+<div>
+    <a href="/groupmemberships">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    private int MembershipId { get; set; }
+
+    [SupplyParameterFromForm]
+    private GroupMembership? GroupMembership { get; set; }
+
+    [PersistentState]
+    public GroupMembership? GroupMembershipState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        GroupMembership ??= GroupMembershipState ??= await context.GroupMembership.FirstOrDefaultAsync(m => m.MembershipId == MembershipId);
+
+        if (GroupMembership is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+
+    // To protect from overposting attacks, enable the specific properties you want to bind to.
+    // For more information, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
+    private async Task UpdateGroupMembership()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.Attach(GroupMembership!).State = EntityState.Modified;
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!GroupMembershipExists(GroupMembership!.MembershipId))
+            {
+                NavigationManager.NotFound();
+                return;
+            }
+            else
+            {
+                throw;
+            }
+        }
+
+        NavigationManager.NavigateTo("/groupmemberships");
+    }
+
+    private bool GroupMembershipExists(int membershipid)
+    {
+        using var context = DbFactory.CreateDbContext();
+        return context.GroupMembership.Any(e => e.MembershipId == membershipid);
+    }
+}

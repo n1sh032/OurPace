@@ -1,0 +1,54 @@
+@page "/groupmemberships/details"
+@using Microsoft.EntityFrameworkCore
+@using OurPace.Domain
+@inject IDbContextFactory<OurPace.Data.ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Details</PageTitle>
+
+<h1>Details</h1>
+
+<div>
+    <h2>GroupMembership</h2>
+    <hr />
+    @if (groupmembership is null)
+    {
+        <p><em>Loading...</em></p>
+    }
+    else {
+        <dl class="row">
+            <dt class="col-sm-2">GroupId</dt>
+            <dd class="col-sm-10">@groupmembership.GroupId</dd>
+            <dt class="col-sm-2">Group</dt>
+            <dd class="col-sm-10">@groupmembership.Group</dd>
+            <dt class="col-sm-2">UserId</dt>
+            <dd class="col-sm-10">@groupmembership.UserId</dd>
+            <dt class="col-sm-2">User</dt>
+            <dd class="col-sm-10">@groupmembership.User</dd>
+            <dt class="col-sm-2">Role</dt>
+            <dd class="col-sm-10">@groupmembership.Role</dd>
+        </dl>
+        <div>
+            <a href="@($"/groupmemberships/edit?membershipid={groupmembership.MembershipId}")">Edit</a> |
+            <a href="@($"/groupmemberships")">Back to List</a>
+        </div>
+    }
+</div>
+
+@code {
+    private GroupMembership? groupmembership;
+
+    [SupplyParameterFromQuery]
+    private int MembershipId { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        groupmembership = await context.GroupMembership.FirstOrDefaultAsync(m => m.MembershipId == MembershipId);
+
+        if (groupmembership is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+}

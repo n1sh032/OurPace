@@ -1,0 +1,41 @@
+@page "/groupmemberships"
+@using Microsoft.AspNetCore.Components.QuickGrid
+@using Microsoft.EntityFrameworkCore
+@using OurPace.Domain
+@using OurPace.Data
+@implements IAsyncDisposable
+@inject IDbContextFactory<OurPace.Data.ApplicationDbContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Index</PageTitle>
+
+<h1>Index</h1>
+
+<p>
+    <a href="groupmemberships/create">Create New</a>
+</p>
+
+<QuickGrid Class="table" Items="context.GroupMembership">
+    <PropertyColumn Property="groupmembership => groupmembership.GroupId" />
+    <PropertyColumn Property="groupmembership => groupmembership.Group" />
+    <PropertyColumn Property="groupmembership => groupmembership.UserId" />
+    <PropertyColumn Property="groupmembership => groupmembership.User" />
+    <PropertyColumn Property="groupmembership => groupmembership.Role" />
+
+    <TemplateColumn Context="groupmembership">
+        <a href="@($"groupmemberships/edit?membershipid={groupmembership.MembershipId}")">Edit</a> |
+        <a href="@($"groupmemberships/details?membershipid={groupmembership.MembershipId}")">Details</a> |
+        <a href="@($"groupmemberships/delete?membershipid={groupmembership.MembershipId}")">Delete</a>
+    </TemplateColumn>
+</QuickGrid>
+
+@code {
+    private ApplicationDbContext context = default!;
+
+    protected override void OnInitialized()
+    {
+        context = DbFactory.CreateDbContext();
+    }
+
+    public async ValueTask DisposeAsync() => await context.DisposeAsync();
+}
