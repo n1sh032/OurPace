@@ -72,6 +72,10 @@
             Input.LastName = user.LastName;
             Input.PhoneNumber = phoneNumber;
         }
+        else
+        {
+            Input.PhoneNumber = string.IsNullOrWhiteSpace(Input.PhoneNumber) ? null : Input.PhoneNumber.Trim();
+        }
     }
 
     private async Task OnValidSubmitAsync()
@@ -84,9 +88,17 @@
 
         user.FirstName = Input.FirstName?.Trim();
         user.LastName = Input.LastName?.Trim();
-        var result = Input.PhoneNumber != phoneNumber
-            ? await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber)
-            : await UserManager.UpdateAsync(user);
+
+        IdentityResult result;
+        if (Input.PhoneNumber != phoneNumber)
+        {
+            result = await UserManager.SetPhoneNumberAsync(user, Input.PhoneNumber);
+        }
+        else
+        {
+            result = await UserManager.UpdateAsync(user);
+        }
+
         if (!result.Succeeded)
         {
             RedirectManager.RedirectToCurrentPageWithStatus("Error: Failed to update profile.", HttpContext);
@@ -107,14 +119,8 @@
         [Display(Name = "Last name")]
         public string? LastName { get; set; }
 
-        private string? phoneNumber;
-
         [Phone]
         [Display(Name = "Phone number")]
-        public string? PhoneNumber
-        {
-            get => phoneNumber;
-            set => phoneNumber = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-        }
+        public string? PhoneNumber { get; set; }
     }
 }

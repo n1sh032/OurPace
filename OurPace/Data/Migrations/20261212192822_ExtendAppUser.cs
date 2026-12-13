@@ -4,10 +4,8 @@
 
 namespace OurPace.Data.Migrations
 {
-    /// <inheritdoc />
     public partial class ExtendAppUser : Migration
     {
-        /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.AddColumn<string>(
@@ -23,7 +21,6 @@ namespace OurPace.Data.Migrations
                 nullable: true);
         }
 
-        /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropColumn(

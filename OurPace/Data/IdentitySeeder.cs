@@ -19,7 +19,6 @@ public static class IdentitySeeder
             }
         }
 
-        // A development admin is optional. Set SeedAdmin:Password in User Secrets.
         if (string.IsNullOrWhiteSpace(adminPassword))
         {
             return;

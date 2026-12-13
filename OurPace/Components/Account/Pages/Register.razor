@@ -90,28 +90,32 @@
         }
 
         var user = CreateUser();
-        user.FirstName = Input.FirstName.Trim();
-        user.LastName = Input.LastName.Trim();
-
         await UserStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
         var emailStore = GetEmailStore();
         await emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
-        // Save the account, role and claim together so a failed sign-up can be retried.
+
+        user.FirstName = Input.FirstName.Trim();
+        user.LastName = Input.LastName.Trim();
+
         await using var transaction = await DbContext.Database.BeginTransactionAsync();
         var result = await UserManager.CreateAsync(user, Input.Password);
-        if (result.Succeeded)
-        {
-            result = await UserManager.AddToRoleAsync(user, "User");
-        }
-
-        if (result.Succeeded)
-        {
-            result = await UserManager.AddClaimAsync(user, new System.Security.Claims.Claim("userId", user.Id));
-        }
-
         if (!result.Succeeded)
         {
             identityErrors = result.Errors;
+            return;
+        }
+
+        var roleAssignment = await UserManager.AddToRoleAsync(user, "User");
+        if (!roleAssignment.Succeeded)
+        {
+            identityErrors = roleAssignment.Errors;
+            return;
+        }
+
+        var claimResult = await UserManager.AddClaimAsync(user, new System.Security.Claims.Claim("userId", user.Id));
+        if (!claimResult.Succeeded)
+        {
+            identityErrors = claimResult.Errors;
             return;
         }
 
