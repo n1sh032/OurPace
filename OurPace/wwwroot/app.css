@@ -14,7 +14,6 @@ a, .btn-link {
     --bs-btn-hover-border-color: #205d43;
     --bs-btn-active-bg: #103223;
     --bs-btn-active-border-color: #103223;
-    font-weight: 600;
 }
 
 .nav-pills {
@@ -23,38 +22,16 @@ a, .btn-link {
     --bs-nav-link-hover-color: #267b55;
 }
 
-.member-profile {
-    max-width: 38rem;
-}
-
 .site-header {
-    border-bottom: 1px solid #e3e7df;
-    background-color: white;
-}
-
-.site-header nav {
-    min-height: 4.75rem;
-    font-weight: 600;
+    border-bottom: 1px solid #ddd;
+    padding: 0.75rem 0;
 }
 
 .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    color: #12291e;
+    color: #143e2d;
+    font-size: 1.25rem;
+    font-weight: bold;
     text-decoration: none;
-    font-size: 1.65rem;
-    font-weight: 800;
-    font-style: italic;
-    letter-spacing: -0.07em;
-}
-
-.brand::before {
-    content: "";
-    width: 1.6rem;
-    height: 1.2rem;
-    transform: skewX(-24deg);
-    background: repeating-linear-gradient(90deg, #218455 0 25%, transparent 25% 37.5%);
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
@@ -67,13 +44,11 @@ a, .btn-link {
 
 .account-form {
     max-width: 28rem;
-    margin: 3rem auto;
+    margin: 1rem 0;
 }
 
 .account-form h1 {
     margin-bottom: 1.5rem;
-    font-weight: 700;
-    letter-spacing: -0.04em;
 }
 
 .account-form .form-floating > label {
