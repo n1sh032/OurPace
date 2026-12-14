@@ -1,11 +1,6 @@
 nav {
-    gap: 2rem;
-}
-
-nav ::deep .nav-link:hover, nav ::deep .nav-link.active {
-    text-decoration: underline;
-    text-decoration-color: #248152;
-    text-underline-offset: 0.4rem;
+    gap: 1rem;
+    flex-wrap: wrap;
 }
 
 .member-link {
@@ -13,26 +8,4 @@ nav ::deep .nav-link:hover, nav ::deep .nav-link.active {
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
-}
-
-@media (max-width: 767px) {
-    nav {
-        gap: 1rem;
-        font-size: 0.95rem;
-    }
-
-    .brand {
-        font-size: 1.35rem;
-    }
-
-    nav ::deep .btn {
-        padding-inline: 0.9rem !important;
-        font-size: 0.95rem;
-    }
-}
-
-@media (max-width: 360px) {
-    .brand::before {
-        display: none;
-    }
 }

@@ -13,12 +13,12 @@
                 <form action="Account/Logout" method="post">
                     <AntiforgeryToken />
                     <input type="hidden" name="ReturnUrl" value="" />
-                    <button type="submit" class="btn btn-outline-dark rounded-pill">Log out</button>
+                    <button type="submit" class="btn btn-outline-dark">Log out</button>
                 </form>
             </Authorized>
             <NotAuthorized>
                 <NavLink class="nav-link" href="Account/Login">Log in</NavLink>
-                <NavLink class="btn btn-primary rounded-pill px-4" href="Account/Register">Sign up</NavLink>
+                <NavLink class="btn btn-primary" href="Account/Register">Sign up</NavLink>
             </NotAuthorized>
         </AuthorizeView>
     </nav>
