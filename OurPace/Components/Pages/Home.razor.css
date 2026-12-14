@@ -1,100 +1,17 @@
 .hero {
-    background: #101810 url('runners.png') center 20% / cover no-repeat;
+    background: #14221c url('runners.png') center 10% / cover no-repeat;
     color: white;
-    display: flex;
-    align-items: center;
-    min-height: clamp(31rem, 44vw, 44rem);
     padding: 4rem 0;
 }
 
-.hero h1 {
-    font-size: clamp(4rem, 7.4vw, 7rem);
-    font-weight: 800;
-    line-height: 0.99;
-    letter-spacing: -0.04em;
-}
-
-.hero em {
-    color: #ccff62;
-}
-
 .hero p {
-    max-width: 27rem;
-    font-size: 1.25rem;
-    line-height: 1.5;
-    margin: 1.6rem 0 2rem;
-    text-wrap: balance;
-}
-
-.hero-button {
-    background-color: #ccff62;
-    color: #12291e;
-    font-weight: 700;
-    padding: 0.85rem 1.5rem;
-    border-radius: 2rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 1.4rem;
-}
-
-.hero-button span {
-    font-size: 1.6rem;
-    line-height: 1;
-}
-
-.hero-button:hover, .hero-button:focus-visible {
-    background-color: white;
-    color: #12291e;
-}
-
-.explanation {
-    padding-block: 4rem;
-}
-
-.explanation h2 {
-    font-weight: 750;
-    font-size: clamp(2rem, 3vw, 3rem);
-    letter-spacing: -0.05em;
-}
-
-.explanation p {
-    max-width: 32rem;
-    font-size: 1.1rem;
-    line-height: 1.65;
-    margin: 1rem 0 0;
-    color: #405148;
-}
-
-@media (max-width: 991px) {
-    .hero {
-        background-position: 54% center;
-    }
-
-    .hero p {
-        max-width: 21rem;
-        font-size: 1.1rem;
-    }
+    max-width: 24rem;
 }
 
 @media (max-width: 767px) {
     .hero {
-        min-height: 35rem;
-        padding: 12rem 0 2.5rem;
-        align-items: flex-end;
-        background-image: linear-gradient(transparent 20%, rgba(8, 17, 10, 0.93) 85%), url('runners.png');
-        background-position: 96% top;
-    }
-
-    .hero h1 {
-        font-size: clamp(3.5rem, 14vw, 5rem);
-    }
-
-    .hero p {
-        margin: 1.25rem 0;
-        text-wrap: pretty;
-    }
-
-    .explanation {
-        padding-block: 2.5rem;
+        background-position: 90% center;
+        background-image: linear-gradient(#0009, #0009), url('runners.png');
+        padding: 2rem 0;
     }
 }
