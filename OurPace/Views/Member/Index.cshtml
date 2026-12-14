@@ -17,15 +17,15 @@
             <a class="nav-link" href="~/">Home</a>
             <form action="~/Account/Logout" method="post">
                 <input type="hidden" name="ReturnUrl" value="" />
-                <button type="submit" class="btn btn-outline-dark rounded-pill">Log out</button>
+                <button type="submit" class="btn btn-outline-dark">Log out</button>
             </form>
         </nav>
     </header>
-    <main class="container py-5">
-        <section class="member-profile mx-auto">
-            <h1 class="text-break">Welcome, @Model.FirstName</h1>
-            <h2 class="h4 mt-5 mb-3">My account</h2>
-            <dl class="row border-top py-4 mx-0">
+    <main class="container py-4">
+        <section class="col-md-8">
+            <h1>My account</h1>
+            <p class="text-break">Welcome, @Model.FirstName</p>
+            <dl class="row border-top pt-3 mx-0">
                 <dt class="col-sm-4 ps-0">Name</dt>
                 <dd class="col-sm-8 px-0 text-break">@Model.FirstName @Model.LastName</dd>
                 <dt class="col-sm-4 ps-0">Email</dt>
