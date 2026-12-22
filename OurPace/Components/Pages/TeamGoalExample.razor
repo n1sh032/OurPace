@@ -48,9 +48,18 @@
         if (run.Status == "Approved")
         {
             teamDistance += run.DistanceKm;
-            result = teamDistance >= goalKm
-                ? $"Your {run.DistanceKm} km run brings the team to its goal!"
-                : $"Your run adds {run.DistanceKm} km. The team has {goalKm - teamDistance} km to go.";
+            if (teamDistance > goalKm)
+            {
+                result = $"Your team exceeded the goal by {teamDistance - goalKm} km!";
+            }
+            else if (teamDistance == goalKm)
+            {
+                result = "Your team has reached the weekly goal!";
+            }
+            else
+            {
+                result = $"Your team has {goalKm - teamDistance} km left.";
+            }
         }
         else if (run.Status == "Pending")
         {
