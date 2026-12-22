@@ -11,27 +11,25 @@
 @inject IEmailSender<ApplicationUser> EmailSender
 @inject NavigationManager NavigationManager
 @inject IdentityRedirectManager RedirectManager
+@inject IWebHostEnvironment Environment
 
-<PageTitle>Resend email confirmation</PageTitle>
+<PageTitle>Confirm your account</PageTitle>
 
-<h1>Resend email confirmation</h1>
-<h2>Enter your email.</h2>
-<hr />
-<StatusMessage Message="@message" />
-<div class="row">
-    <div class="col-md-4">
-        <EditForm Model="Input" FormName="resend-email-confirmation" OnValidSubmit="OnValidSubmitAsync" method="post">
-            <DataAnnotationsValidator />
-            <ValidationSummary class="text-danger" role="alert" />
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" aria-required="true" placeholder="name@example.com" />
-                <label for="Input.Email" class="form-label">Email</label>
-                <ValidationMessage For="() => Input.Email" class="text-danger" />
-            </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Resend</button>
-        </EditForm>
-    </div>
-</div>
+<section class="account-form">
+    <h1>Confirm your account</h1>
+    <p>Enter the email you used to sign up for OurPace.</p>
+    <StatusMessage Message="@message" />
+    <EditForm Model="Input" FormName="resend-email-confirmation" OnValidSubmit="OnValidSubmitAsync" method="post">
+        <DataAnnotationsValidator />
+        <div class="form-floating mb-3">
+            <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="email" aria-required="true" placeholder="name@example.com" />
+            <label for="Input.Email">Email</label>
+            <ValidationMessage For="() => Input.Email" class="text-danger" />
+        </div>
+        <button type="submit" class="w-100 btn btn-lg btn-primary">Get a new link</button>
+    </EditForm>
+    <p class="mt-3 text-center"><a href="Account/Login">Back to login</a></p>
+</section>
 
 @code {
     private string? message;
@@ -46,10 +44,16 @@
 
     private async Task OnValidSubmitAsync()
     {
-        var user = await UserManager.FindByEmailAsync(Input.Email!);
-        if (user is null)
+        message = "If your account still needs confirmation, check your email for a new link.";
+        var user = await UserManager.FindByEmailAsync(Input.Email);
+        if (user is null || await UserManager.IsEmailConfirmedAsync(user))
         {
-            message = "Verification email sent. Please check your email.";
+            return;
+        }
+
+        if (Environment.IsDevelopment() && EmailSender is IdentityNoOpEmailSender)
+        {
+            RedirectManager.RedirectTo("Account/RegisterConfirmation", new() { ["email"] = Input.Email });
             return;
         }
 
@@ -66,8 +70,6 @@
         }
 
         await EmailSender.SendConfirmationLinkAsync(user, storedEmail, HtmlEncoder.Default.Encode(callbackUrl));
-
-        message = "Verification email sent. Please check your email.";
     }
 
     private sealed class InputModel

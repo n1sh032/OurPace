@@ -21,6 +21,9 @@
 
 <section class="account-form">
     <h1>Create an account</h1>
+    <p class="text-muted">
+        Remember to confirm your account before logging in.
+    </p>
     <StatusMessage Message="@Message" />
     <EditForm Model="Input" method="post" OnValidSubmit="RegisterUser" FormName="register">
         <DataAnnotationsValidator />
