@@ -15,6 +15,7 @@ namespace OurPace.Domain
         public DateTime StartTime { get; set; }
         [Range(1, int.MaxValue, ErrorMessage = "time must be at least 1 min.")]
         public int Minutes { get; set; }
+        [Range(typeof(decimal), "0.01", "9999999.99", ErrorMessage = "Distance must be greater than 0.")]
         [Display(Name = "Distance in KM")]
         public decimal DistanceKm { get; set; }
         public string? ProofPath { get; set; }
