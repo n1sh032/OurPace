@@ -1,14 +1,17 @@
 ﻿using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
+using OurPace.Data;
 
 namespace OurPace.Domain
 {
     public class ActivityLog
     {
+        [Key]
         public int ActivityLogId { get; set; }
         [Required]
         [StringLength(450)]
         public string UserId { get; set; } = "";
+        public ApplicationUser? User { get; set; }
         public int? GroupId { get; set; }
         [Required]
         [StringLength(20)]
