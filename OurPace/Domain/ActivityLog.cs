@@ -36,5 +36,11 @@ namespace OurPace.Domain
         public string? FlagReason { get; set; }
         [StringLength(500)]
         public string? CoachNote { get; set; }
+        public bool Overlaps(ActivityLog other)
+        {
+            DateTime endTime = StartTime.AddMinutes(Minutes);
+            DateTime otherEndTime = other.StartTime.AddMinutes(other.Minutes);
+            return StartTime < otherEndTime && endTime > other.StartTime;
+        }
     }
 }
