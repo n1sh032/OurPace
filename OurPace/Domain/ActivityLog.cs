@@ -52,5 +52,25 @@ namespace OurPace.Domain
             }
             return ProofHash == other.ProofHash;
         }
+
+        public string GetFlagReason(ActivityLog other)
+        {
+            bool duplicate = HasSameProof(other);
+            bool overlap = UserId == other.UserId && Overlaps(other);
+            if (duplicate && overlap)
+            {
+                return "Duplicate proof and overlapping workout time.";
+            }
+            if (duplicate)
+            {
+                return "Duplicate workout proof.";
+            }
+            if (overlap)
+            {
+                return "Workout time overlaps with another workout.";
+            }
+            return string.Empty;
+        }
+
     }
 }
