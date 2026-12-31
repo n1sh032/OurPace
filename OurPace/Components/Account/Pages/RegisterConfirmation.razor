@@ -54,6 +54,10 @@ else if (statusMessage == null)
             HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
             statusMessage = "Error finding user for unspecified email";
         }
+        else if (await UserManager.IsEmailConfirmedAsync(user))
+        {
+            RedirectManager.RedirectTo("Account/Login");
+        }
         else if (Environment.IsDevelopment() && EmailSender is IdentityNoOpEmailSender)
         {
             var userId = await UserManager.GetUserIdAsync(user);
