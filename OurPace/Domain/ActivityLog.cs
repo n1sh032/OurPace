@@ -13,18 +13,19 @@ namespace OurPace.Domain
         public string UserId { get; set; } = "";
         public ApplicationUser? User { get; set; }
         public int? GroupId { get; set; }
-        [Required]
+        [Required(ErrorMessage = "Please select an activity type.")]
         [StringLength(20)]
         [Display(Name = "Activity Type")]
         public string ActivityType { get; set; } = "";
         [Display(Name = "Start Time")]
         public DateTime StartTime { get; set; }
-        [Range(1, int.MaxValue, ErrorMessage = "time must be at least 1 min.")]
+        [Range(1, 1440, ErrorMessage = "Duration must be between 1 and 1440 minutes.")]
         public int Minutes { get; set; }
         [Precision(9, 2)]
-        [Range(typeof(decimal), "0.01", "9999999.99", ErrorMessage = "Distance must be greater than 0.")]
-        [Display(Name = "Distance in KM")]
+        [Range(typeof(decimal), "0.01", "500", ErrorMessage = "Distance must be between 0.01 and 500 km.")]
+        [Display(Name = "Distance (km)")]
         public decimal DistanceKm { get; set; }
+
         [StringLength(260)]
         public string? ProofPath { get; set; }
         [StringLength(64)]
