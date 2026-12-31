@@ -55,6 +55,12 @@ namespace OurPace.Domain
 
         public string GetFlagReason(ActivityLog other)
         {
+
+            if (ActivityLogId > 0 && ActivityLogId == other.ActivityLogId)
+            {
+                return string.Empty;
+            }
+
             bool duplicate = HasSameProof(other);
             bool overlap = UserId == other.UserId && Overlaps(other);
             if (duplicate && overlap)
