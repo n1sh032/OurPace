@@ -43,5 +43,14 @@ namespace OurPace.Domain
             DateTime otherEndTime = other.StartTime.AddMinutes(other.Minutes);
             return StartTime < otherEndTime && endTime > other.StartTime;
         }
+
+        public bool HasSameProof(ActivityLog other)
+        {
+            if (string.IsNullOrEmpty(ProofHash))
+            {
+                return false;
+            }
+            return ProofHash == other.ProofHash;
+        }
     }
 }
