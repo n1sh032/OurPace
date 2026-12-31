@@ -6,7 +6,6 @@
 @using OurPace.Data
 
 @inject UserManager<ApplicationUser> UserManager
-@inject IdentityRedirectManager RedirectManager
 
 <PageTitle>Confirm email</PageTitle>
 
@@ -16,13 +15,14 @@
 {
     <a class="btn btn-primary" href="Account/Login">Log in</a>
 }
+else
+{
+    <a class="btn btn-primary" href="Account/ResendEmailConfirmation">Get a new confirmation link</a>
+}
 
 @code {
     private string? statusMessage;
     private bool confirmed;
-
-    [CascadingParameter]
-    private HttpContext HttpContext { get; set; } = default!;
 
     [SupplyParameterFromQuery]
     private string? UserId { get; set; }
@@ -32,24 +32,33 @@
 
     protected override async Task OnInitializedAsync()
     {
-        if (UserId is null || Code is null)
+        statusMessage = "Error: This confirmation link is invalid or has expired.";
+        if (string.IsNullOrWhiteSpace(UserId) || string.IsNullOrWhiteSpace(Code))
         {
-            RedirectManager.RedirectTo("");
             return;
         }
 
         var user = await UserManager.FindByIdAsync(UserId);
         if (user is null)
         {
-            HttpContext.Response.StatusCode = StatusCodes.Status404NotFound;
-            statusMessage = $"Error loading user with ID {UserId}";
+            return;
         }
-        else
+
+        string code;
+        try
         {
-            var code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(Code));
-            var result = await UserManager.ConfirmEmailAsync(user, code);
-            confirmed = result.Succeeded;
-            statusMessage = confirmed ? "Thank you for confirming your email." : "Error confirming your email.";
+            code = Encoding.UTF8.GetString(WebEncoders.Base64UrlDecode(Code));
+        }
+        catch (FormatException)
+        {
+            return;
+        }
+
+        var result = await UserManager.ConfirmEmailAsync(user, code);
+        if (result.Succeeded)
+        {
+            confirmed = true;
+            statusMessage = "Thank you for confirming your email.";
         }
     }
 }
