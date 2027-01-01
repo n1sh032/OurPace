@@ -139,5 +139,16 @@ namespace OurPace.Domain
             }
             return true;
         }
+
+        public bool ReviewWorkout(string decision, string? coachNote)
+        {
+            if (!IsPendingReview() || !IsValidReviewDecision(decision) || !IsValidCoachNote(decision, coachNote))
+            {
+                return false;
+            }
+            Status = decision;
+            CoachNote = coachNote;
+            return true;
+        }
     }
 }
