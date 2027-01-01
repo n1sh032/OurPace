@@ -89,5 +89,33 @@ namespace OurPace.Domain
             }
             return string.Empty;
         }
+
+        public string PrepareSubmission(List<ActivityLog> otherLogs)
+        {
+            string error = GetSubmissionError();
+            if (!string.IsNullOrEmpty(error))
+            {
+                return error;
+            }
+            FlagReason = null;
+            CoachNote = null;
+            if (GroupId == null)
+            {
+                Status = "Private";
+                return string.Empty;
+            }
+            foreach (var other in otherLogs)
+            {
+                string reason = GetFlagReason(other);
+                if (!string.IsNullOrEmpty(reason))
+                {
+                    FlagReason = reason;
+                    Status = "Pending";
+                    return string.Empty;
+                }
+            }
+            Status = "Approved";
+            return string.Empty;
+        }
     }
 }
