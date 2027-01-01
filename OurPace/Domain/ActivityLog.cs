@@ -126,5 +126,22 @@ namespace OurPace.Domain
         {
             return decision == "Approved" || decision == "Returned";
         }
+        public bool IsValidCoachNote(string decision, string? coachNote)
+        {
+            if (decision == "Returned" && string.IsNullOrWhiteSpace(coachNote))
+            {
+                return false;
+            }
+            return true;
+        }
+
+        public bool IsValidCoachNote(string decision, string? coachNote)
+        {
+            if (decision == "Returned" && string.IsNullOrWhiteSpace(coachNote))
+            {
+                return false;
+            }
+            return true;
+        }
     }
 }
