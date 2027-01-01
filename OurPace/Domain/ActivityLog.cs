@@ -117,5 +117,10 @@ namespace OurPace.Domain
             Status = "Approved";
             return string.Empty;
         }
+
+        public bool IsPendingReview()
+        {
+            return GroupId != null && Status == "Pending";
+        }
     }
 }
