@@ -122,5 +122,9 @@ namespace OurPace.Domain
         {
             return GroupId != null && Status == "Pending";
         }
+        public bool IsValidReviewDecision(string decision)
+        {
+            return decision == "Approved" || decision == "Returned";
+        }
     }
 }
