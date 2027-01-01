@@ -77,6 +77,17 @@ namespace OurPace.Domain
             }
             return string.Empty;
         }
-
+        public string GetSubmissionError()
+        {
+            if (ActivityType != "Run" && ActivityType != "Cycle")
+            {
+                return "Please select Run or Cycle.";
+            }
+            if (GroupId != null && (string.IsNullOrEmpty(ProofPath) || string.IsNullOrEmpty(ProofHash)))
+            {
+                return "Please upload proof before sharing your workout.";
+            }
+            return string.Empty;
+        }
     }
 }
