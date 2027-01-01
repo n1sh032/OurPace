@@ -134,14 +134,5 @@ namespace OurPace.Domain
             }
             return true;
         }
-
-        public bool IsValidCoachNote(string decision, string? coachNote)
-        {
-            if (decision == "Returned" && string.IsNullOrWhiteSpace(coachNote))
-            {
-                return false;
-            }
-            return true;
-        }
     }
 }
