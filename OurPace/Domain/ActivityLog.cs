@@ -132,6 +132,11 @@ namespace OurPace.Domain
             {
                 return false;
             }
+
+            if (coachNote != null && coachNote.Length > 500)
+            {
+                return false;
+            }
             return true;
         }
     }
