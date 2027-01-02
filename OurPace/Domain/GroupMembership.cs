@@ -27,4 +27,7 @@ public class GroupMembership
     [StringLength(10)]
     [Display(Name = "Role")]
     public string Role { get; set; } = "Member";
+
+    [Display(Name = "Joined on")]
+    public DateTime JoinedOn { get; set; }
 }

@@ -75,7 +75,8 @@
         {
             Group = group,
             UserId = userId,
-            Role = "Coach"
+            Role = "Coach",
+            JoinedOn = DateTime.UtcNow
         };
 
         context.TrainingGroup.Add(group);
