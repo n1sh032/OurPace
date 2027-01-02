@@ -1,106 +1,118 @@
 @page "/groupmemberships/edit"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 @using OurPace.Domain
 @inject IDbContextFactory<OurPace.Data.ApplicationDbContext> DbFactory
 @inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
-<PageTitle>Edit</PageTitle>
+<PageTitle>Change role</PageTitle>
 
-<h1>Edit</h1>
-
-<h2>GroupMembership</h2>
+<h1>Change role</h1>
 <hr />
-@if (GroupMembership is null)
+@if (membership is not null)
 {
-    <p><em>Loading...</em></p>
-}
-else
-{
-    <div class="row">
-        <div class="col-md-4">
-            <EditForm method="post" Model="GroupMembership" OnValidSubmit="UpdateGroupMembership" FormName="edit" Enhance>
-                <DataAnnotationsValidator />
-                <ValidationSummary role="alert"/>
-                <input type="hidden" name="GroupMembership.MembershipId" value="@GroupMembership.MembershipId" />
-                <div class="mb-3">
-                <span class="text-danger">*</span>
-                    <label for="groupid" class="form-label">GroupId:</label>
-                    <InputNumber id="groupid" @bind-Value="GroupMembership.GroupId" class="form-control" aria-required="true"/>
-                    <ValidationMessage For="() => GroupMembership.GroupId" class="text-danger" />
-                </div>
-                <div class="mb-3">
-                <span class="text-danger">*</span>
-                    <label for="userid" class="form-label">UserId:</label>
-                    <InputText id="userid" @bind-Value="GroupMembership.UserId" class="form-control" aria-required="true"/>
-                    <ValidationMessage For="() => GroupMembership.UserId" class="text-danger" />
-                </div>
-                <div class="mb-3">
-                <span class="text-danger">*</span>
-                    <label for="role" class="form-label">Role:</label>
-                    <InputText id="role" @bind-Value="GroupMembership.Role" class="form-control" aria-required="true"/>
-                    <ValidationMessage For="() => GroupMembership.Role" class="text-danger" />
-                </div>
-                <button type="submit" class="btn btn-primary">Save</button>
-            </EditForm>
+    if (!isCoach)
+    {
+        <p class="text-danger">Only the coach of this group can change roles.</p>
+    }
+    else if (isOwnMembership)
+    {
+        <p class="text-danger">You cannot change your own role. Ask another coach to do it.</p>
+    }
+    else
+    {
+        <p>@membership.User?.FirstName @membership.User?.LastName is a @membership.Role in @membership.Group?.GroupName.</p>
+        <div class="row">
+            <div class="col-md-4">
+                <form method="post" @onsubmit="ChangeRole" @formname="changerole" data-enhance>
+                    <AntiforgeryToken />
+                    <div class="mb-3">
+                        <label for="role" class="form-label">Role</label>
+                        <select id="role" name="Role" value="@membership.Role" class="form-select">
+                            <option value="Member">Member</option>
+                            <option value="Coach">Coach</option>
+                        </select>
+                    </div>
+                    @if (!string.IsNullOrEmpty(errorMessage))
+                    {
+                        <p class="text-danger">@errorMessage</p>
+                    }
+                    <button type="submit" class="btn btn-primary">Save</button>
+                </form>
+            </div>
         </div>
+    }
+    <div>
+        <a href="@($"groupmemberships?groupid={membership.GroupId}")">Back to members</a>
     </div>
 }
-
-<div>
-    <a href="/groupmemberships">Back to List</a>
-</div>
 
 @code {
     [SupplyParameterFromQuery]
     private int MembershipId { get; set; }
 
     [SupplyParameterFromForm]
-    private GroupMembership? GroupMembership { get; set; }
+    private string? Role { get; set; }
 
-    [PersistentState]
-    public GroupMembership? GroupMembershipState { get; set; }
+    private GroupMembership? membership;
+    private bool isCoach;
+    private bool isOwnMembership;
+    private string? errorMessage;
 
     protected override async Task OnInitializedAsync()
     {
         using var context = DbFactory.CreateDbContext();
-        GroupMembership ??= GroupMembershipState ??= await context.GroupMembership.FirstOrDefaultAsync(m => m.MembershipId == MembershipId);
+        membership = await context.GroupMembership
+            .AsNoTracking()
+            .Include(m => m.User)
+            .Include(m => m.Group)
+            .FirstOrDefaultAsync(m => m.MembershipId == MembershipId);
 
-        if (GroupMembership is null)
+        if (membership is null)
         {
-            NavigationManager.NotFound();
+            NavigationManager.NavigateTo("notfound");
+            return;
         }
+
+        var userId = await GetUserIdAsync();
+        isOwnMembership = membership.UserId == userId;
+        isCoach = await context.GroupMembership.AnyAsync(m => m.GroupId == membership.GroupId && m.UserId == userId && m.Role == "Coach");
     }
 
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more information, see https://learn.microsoft.com/aspnet/core/blazor/forms/#mitigate-overposting-attacks.
-    private async Task UpdateGroupMembership()
+    private async Task ChangeRole()
     {
+        if (membership is null || !isCoach || isOwnMembership)
+        {
+            return;
+        }
+
+        if (Role != "Coach" && Role != "Member")
+        {
+            errorMessage = "Choose Coach or Member.";
+            return;
+        }
+
         using var context = DbFactory.CreateDbContext();
-        context.Attach(GroupMembership!).State = EntityState.Modified;
-
-        try
+        var existing = await context.GroupMembership.FirstOrDefaultAsync(m => m.MembershipId == MembershipId);
+        if (existing is null)
         {
-            await context.SaveChangesAsync();
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            if (!GroupMembershipExists(GroupMembership!.MembershipId))
-            {
-                NavigationManager.NotFound();
-                return;
-            }
-            else
-            {
-                throw;
-            }
+            NavigationManager.NavigateTo("notfound");
+            return;
         }
 
-        NavigationManager.NavigateTo("/groupmemberships");
+        existing.Role = Role;
+        await context.SaveChangesAsync();
+
+        NavigationManager.NavigateTo($"/groupmemberships?groupid={existing.GroupId}");
     }
 
-    private bool GroupMembershipExists(int membershipid)
+    private async Task<string?> GetUserIdAsync()
     {
-        using var context = DbFactory.CreateDbContext();
-        return context.GroupMembership.Any(e => e.MembershipId == membershipid);
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        return authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
     }
 }
