@@ -52,6 +52,11 @@ else
                             <span> | </span>
                             <a href="@($"groupmemberships/delete?membershipid={member.MembershipId}")">Remove</a>
                         }
+                        else if (member.MembershipId == myMembershipId)
+                        {
+                            <span> | </span>
+                            <a href="@($"groupmemberships/delete?membershipid={member.MembershipId}")">Leave</a>
+                        }
                     </td>
                 </tr>
             }
@@ -71,6 +76,7 @@ else
     private List<GroupMembership> members = new();
     private bool isMember;
     private bool isCoach;
+    private int myMembershipId;
 
     protected override async Task OnInitializedAsync()
     {
@@ -90,6 +96,7 @@ else
         var mine = await context.GroupMembership.AsNoTracking().FirstOrDefaultAsync(m => m.GroupId == GroupId && m.UserId == userId);
         isMember = mine is not null;
         isCoach = mine?.Role == "Coach";
+        myMembershipId = mine?.MembershipId ?? 0;
 
         if (isMember)
         {
