@@ -23,6 +23,7 @@
     <PropertyColumn Property="traininggroup => traininggroup.WeeklyGoalKm" />
 
     <TemplateColumn Context="traininggroup">
+        <a href="@($"groupmemberships?groupid={traininggroup.GroupId}")">Members</a> |
         <a href="@($"traininggroups/edit?groupid={traininggroup.GroupId}")">Edit</a> |
         <a href="@($"traininggroups/details?groupid={traininggroup.GroupId}")">Details</a> |
         <a href="@($"traininggroups/delete?groupid={traininggroup.GroupId}")">Delete</a>

@@ -1,41 +1,111 @@
 @page "/groupmemberships"
-@using Microsoft.AspNetCore.Components.QuickGrid
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 @using OurPace.Domain
-@using OurPace.Data
-@implements IAsyncDisposable
 @inject IDbContextFactory<OurPace.Data.ApplicationDbContext> DbFactory
-@inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthenticationStateProvider
 
-<PageTitle>Index</PageTitle>
+<PageTitle>Members</PageTitle>
 
-<h1>Index</h1>
+@if (group is null)
+{
+    <h1>Members</h1>
+    <p>Choose a group from the <a href="/traininggroups">group list</a> to see its members.</p>
+}
+else if (!isMember)
+{
+    <h1>Members</h1>
+    <p class="text-danger">Only members of this group can see its members.</p>
+}
+else
+{
+    <h1>@group.GroupName members</h1>
+    @if (isCoach)
+    {
+        <p>Invite code <strong>@group.InviteCode</strong></p>
+    }
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Role</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var member in members)
+            {
+                <tr>
+                    <td>@member.User?.FirstName @member.User?.LastName</td>
+                    <td>@member.User?.Email</td>
+                    <td>@member.Role</td>
+                    <td>
+                        <a href="@($"groupmemberships/details?membershipid={member.MembershipId}")">Details</a>
+                        @if (isCoach)
+                        {
+                            <span> | </span>
+                            <a href="@($"groupmemberships/edit?membershipid={member.MembershipId}")">Change role</a>
+                            <span> | </span>
+                            <a href="@($"groupmemberships/delete?membershipid={member.MembershipId}")">Remove</a>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
 
-<p>
-    <a href="groupmemberships/create">Create New</a>
-</p>
-
-<QuickGrid Class="table" Items="context.GroupMembership">
-    <PropertyColumn Property="groupmembership => groupmembership.GroupId" />
-    <PropertyColumn Property="groupmembership => groupmembership.Group" />
-    <PropertyColumn Property="groupmembership => groupmembership.UserId" />
-    <PropertyColumn Property="groupmembership => groupmembership.User" />
-    <PropertyColumn Property="groupmembership => groupmembership.Role" />
-
-    <TemplateColumn Context="groupmembership">
-        <a href="@($"groupmemberships/edit?membershipid={groupmembership.MembershipId}")">Edit</a> |
-        <a href="@($"groupmemberships/details?membershipid={groupmembership.MembershipId}")">Details</a> |
-        <a href="@($"groupmemberships/delete?membershipid={groupmembership.MembershipId}")">Delete</a>
-    </TemplateColumn>
-</QuickGrid>
+<div>
+    <a href="/groupmemberships/create">Join a group</a> | <a href="/traininggroups">Back to groups</a>
+</div>
 
 @code {
-    private ApplicationDbContext context = default!;
+    [SupplyParameterFromQuery]
+    private int GroupId { get; set; }
 
-    protected override void OnInitialized()
+    private TrainingGroup? group;
+    private List<GroupMembership> members = new();
+    private bool isMember;
+    private bool isCoach;
+
+    protected override async Task OnInitializedAsync()
     {
-        context = DbFactory.CreateDbContext();
+        if (GroupId == 0)
+        {
+            return;
+        }
+
+        using var context = DbFactory.CreateDbContext();
+        group = await context.TrainingGroup.AsNoTracking().FirstOrDefaultAsync(g => g.GroupId == GroupId);
+        if (group is null)
+        {
+            return;
+        }
+
+        var userId = await GetUserIdAsync();
+        var mine = await context.GroupMembership.AsNoTracking().FirstOrDefaultAsync(m => m.GroupId == GroupId && m.UserId == userId);
+        isMember = mine is not null;
+        isCoach = mine?.Role == "Coach";
+
+        if (isMember)
+        {
+            members = await context.GroupMembership
+                .AsNoTracking()
+                .Include(m => m.User)
+                .Where(m => m.GroupId == GroupId)
+                .OrderBy(m => m.Role)
+                .ThenBy(m => m.User!.FirstName)
+                .ToListAsync();
+        }
     }
 
-    public async ValueTask DisposeAsync() => await context.DisposeAsync();
+    private async Task<string?> GetUserIdAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        return authState.User.FindFirstValue(ClaimTypes.NameIdentifier);
+    }
 }
